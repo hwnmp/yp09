@@ -1,0 +1,45 @@
+// 1. Асинхронность: получение слотов с имитацией задержки сети
+async function fetchSlots(doctorId, date) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const slots = DB.baseSlots.map(time => ({
+        time,
+        taken: state.bookings.some(b => 
+          b.doctorId == doctorId && b.date === date && b.time === time && !b.cancelled
+        )
+      }));
+      resolve(slots);
+    }, 300);
+  });
+}
+
+// 2. Управление DOM: динамическая генерация карточек врачей
+function renderDoctors(doctors) {
+  const grid = document.getElementById('doctorsGrid');
+  grid.innerHTML = doctors.map(doc => `
+    <article class="doctor-card">
+      <img src="${doc.img}" alt="${doc.name}">
+      <h3>${doc.name}</h3>
+      <p class="spec">${doc.spec}</p>
+      <button class="btn" data-id="${doc.id}" data-name="${doc.name}">Записаться</button>
+    </article>
+  `).join('');
+}
+
+// 3. События: проверка и отправка формы бронирования
+document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const phone = document.getElementById('phoneInput').value.replace(/\D/g, '');
+  
+  if (/^(7|8)\d{10}$/.test(phone)) {
+    try {
+      await submitBooking({ phone });
+      showToast('Вы записаны! Напоминание придёт за сутки.', 'success');
+      document.getElementById('bookingForm').reset();
+    } catch (err) {
+      showToast('Ошибка при записи', 'danger');
+    }
+  } else {
+    showToast('Введите корректный телефон (79991234567)', 'warning');
+  }
+});
